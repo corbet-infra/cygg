@@ -91,7 +91,7 @@ fn cmd_run(cfg: Config) -> Result<(), String> {
     loop {
         let t0 = Instant::now();
         let obs = observe(&cfg, &m);
-        let switches = m.tick(start.elapsed().as_secs(), &obs);
+        let switches = if start.elapsed().as_secs() < cfg.startup_grace_secs { Vec::new() } else { m.tick(start.elapsed().as_secs(), &obs) };
         if !switches.is_empty() {
             let a = m.assignment();
             let reason = switches.iter().map(|s| format!("{}: {} -> {} ({})", s.site, s.from, s.to, s.reason)).collect::<Vec<_>>().join("; ");

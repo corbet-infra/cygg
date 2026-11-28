@@ -37,6 +37,7 @@ fn d_interval() -> u64 { 2 }
 fn d_failures() -> u32 { 3 }
 fn d_hold() -> u64 { 30 }
 fn d_timeout() -> u64 { 1000 }
+fn d_grace() -> u64 { 10 }
 fn d_state() -> String { "/var/lib/cygg/state.json".into() }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -49,6 +50,9 @@ pub struct Config {
     /// minimum time between two switches (every switch restarts the daemon and cuts connections)
     #[serde(default = "d_hold")]
     pub hold_secs: u64,
+    /// after the agent starts, nothing is judged for this long (the daemon and its peerings are still coming up)
+    #[serde(default = "d_grace")]
+    pub startup_grace_secs: u64,
     #[serde(default)]
     pub return_to_preferred: bool,
     #[serde(default = "d_timeout")]
