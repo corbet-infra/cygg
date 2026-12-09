@@ -21,9 +21,3 @@ It cannot tell a gateway whose daemon is up but whose forwarding or masquerade i
 routed path), and every switch cuts the open connections.
 
 Run `cygg check <config>`, `cygg run <config>`; tests with `cargo test`. Licence: MIT OR Apache-2.0.
-
-## Design direction
-
-Design decisions for the system this repository is part of.
-
-- Predictable administrative traffic uses the mesh; scaling traffic uses the relay, with a mesh fallback.
