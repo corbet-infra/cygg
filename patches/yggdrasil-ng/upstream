@@ -1,0 +1,7 @@
+# The upstream tree of the patched build: Yggdrasil-ng at the head of its pull request 43 (library mode, on top of v0.3.2).
+# `.ci/release-build.sh` fetches exactly this commit, checks both ids, applies `series` and builds. Changing the pinned commit or the
+# series changes the build: bump the version of this repository with it.
+UPSTREAM_URL=https://github.com/Revertron/Yggdrasil-ng.git
+UPSTREAM_REV=bac6f29bbc729576b1f078aaea6c757e57d70202
+UPSTREAM_TREE=6c8f089e63fc96913025c46be29474b7382b9b62
+UPSTREAM_VERSION=0.3.2

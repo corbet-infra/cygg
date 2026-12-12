@@ -1,0 +1,8 @@
+# The patches of our Yggdrasil-ng build, applied in this order with `git apply -p1` (no fuzz) to the tree named in `upstream`.
+# Each is an upstream candidate; the notes on what each one does are in the README of this repository ("The patched Yggdrasil-ng").
+ng-notsent.patch
+ng-tcp-congestion.patch
+ng-admin-framing.patch
+ng-admin-unix.patch
+ng-reconnect-quick.patch
+ng-accept-wakeup.patch
