@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+schema = 1
+project = "cygg"
+
+# Formatting, clippy with warnings denied and the tests of the agent, and the consistency check of the patch directory of the Yggdrasil-ng build.
+[checks.rust]
+kind = "cargo"
+actions = ["fmt", "clippy", "test"]
+
+[checks.patches]
+kind = "commands"
+commands = [["bash", "tests/patches.sh"]]
+
+[render]
+render_schema = 3
+
+[jobs.verify]
+scheduler = "forgejo"
+runs_on = "linux"
+checks = ["rust", "patches"]
+workflow = "ci"
+command = ["ccid:run-declared-checks"]
+
+# The release is three static Linux binaries (x86_64, musl: cygg, yggdrasil, yggdrasil-proxy) plus SHA256SUMS, built only when a release is dispatched.
+[checks.release-build]
+kind = "commands"
+commands = [["bash", ".ci/release-build.sh"]]
+# never cached: a cached check sees only its declared environment, and the release run hands over CCID_RELEASE_*
+cache = false
+
+[release]
+kind = "binary"
+version = "Cargo.toml"
+platforms = ["linux-x86_64"]
+build = ["release-build"]
