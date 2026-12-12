@@ -37,9 +37,21 @@ impl Machine {
         let current = cfg
             .sites
             .iter()
-            .map(|s| initial.get(&s.name).and_then(|k| s.gateway.iter().position(|g| &g.key == k)).unwrap_or(0))
+            .map(|s| {
+                initial
+                    .get(&s.name)
+                    .and_then(|k| s.gateway.iter().position(|g| &g.key == k))
+                    .unwrap_or(0)
+            })
             .collect();
-        Machine { cfg, current, fails: HashMap::new(), oks: HashMap::new(), path_fails: HashMap::new(), last_switch: None }
+        Machine {
+            cfg,
+            current,
+            fails: HashMap::new(),
+            oks: HashMap::new(),
+            path_fails: HashMap::new(),
+            last_switch: None,
+        }
     }
 
     /// site name -> (gateway name, gateway key)
@@ -48,7 +60,12 @@ impl Machine {
             .sites
             .iter()
             .zip(&self.current)
-            .map(|(s, &i)| (s.name.clone(), (s.gateway[i].name.clone(), s.gateway[i].key.clone())))
+            .map(|(s, &i)| {
+                (
+                    s.name.clone(),
+                    (s.gateway[i].name.clone(), s.gateway[i].key.clone()),
+                )
+            })
             .collect()
     }
 
@@ -69,7 +86,10 @@ impl Machine {
                 *self.path_fails.entry(site.clone()).or_default() += 1;
             }
         }
-        if self.last_switch.is_some_and(|t| now < t + self.cfg.hold_secs) {
+        if self
+            .last_switch
+            .is_some_and(|t| now < t + self.cfg.hold_secs)
+        {
             return Vec::new();
         }
         let n = self.cfg.failures;
@@ -81,11 +101,21 @@ impl Machine {
             let path_bad = get(&self.path_fails, &site.name) >= n;
             let target = if mesh_bad || path_bad {
                 // the first other gateway that answered in the last round
-                site.gateway.iter().position(|g| g.key != cur.key && get(&self.oks, &g.key) >= 1).map(|i| {
-                    let why = if mesh_bad { "no answer from the gateway over the mesh" } else { "routed-path probe failed" };
-                    (i, format!("{why} ({} probes)", n))
-                })
-            } else if self.cfg.return_to_preferred && self.current[si] != 0 && get(&self.oks, &site.gateway[0].key) >= n {
+                site.gateway
+                    .iter()
+                    .position(|g| g.key != cur.key && get(&self.oks, &g.key) >= 1)
+                    .map(|i| {
+                        let why = if mesh_bad {
+                            "no answer from the gateway over the mesh"
+                        } else {
+                            "routed-path probe failed"
+                        };
+                        (i, format!("{why} ({} probes)", n))
+                    })
+            } else if self.cfg.return_to_preferred
+                && self.current[si] != 0
+                && get(&self.oks, &site.gateway[0].key) >= n
+            {
                 Some((0, "the preferred gateway answers again".to_string()))
             } else {
                 None
@@ -136,7 +166,10 @@ mod tests {
     }
 
     fn obs(v: &[(&str, bool)]) -> Observation {
-        Observation { mesh: v.iter().map(|(k, b)| (k.to_string(), *b)).collect(), path: HashMap::new() }
+        Observation {
+            mesh: v.iter().map(|(k, b)| (k.to_string(), *b)).collect(),
+            path: HashMap::new(),
+        }
     }
 
     fn cur(m: &Machine, site: &str) -> String {
@@ -209,7 +242,10 @@ mod tests {
 
     #[test]
     fn returns_to_the_preferred_gateway_when_asked_and_only_after_it_answered_n_times() {
-        let mut m = Machine::new(cfg("hold_secs = 1\nreturn_to_preferred = true", false), &BTreeMap::new());
+        let mut m = Machine::new(
+            cfg("hold_secs = 1\nreturn_to_preferred = true", false),
+            &BTreeMap::new(),
+        );
         for t in 0..3 {
             m.tick(t, &obs(&[(K1, false), (K2, true)]));
         }
@@ -247,10 +283,16 @@ mod tests {
 
     #[test]
     fn the_state_file_decides_where_it_starts() {
-        let init = BTreeMap::from([("lan".to_string(), K2.to_string()), ("gone".to_string(), K1.to_string())]);
+        let init = BTreeMap::from([
+            ("lan".to_string(), K2.to_string()),
+            ("gone".to_string(), K1.to_string()),
+        ]);
         let m = Machine::new(cfg("", false), &init);
         assert_eq!(cur(&m, "lan"), "gw2");
-        let m = Machine::new(cfg("", false), &BTreeMap::from([("lan".to_string(), "unknown".to_string())]));
+        let m = Machine::new(
+            cfg("", false),
+            &BTreeMap::from([("lan".to_string(), "unknown".to_string())]),
+        );
         assert_eq!(cur(&m, "lan"), "gw1");
     }
 

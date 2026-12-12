@@ -19,7 +19,16 @@ fn checksum(data: &[u8]) -> u16 {
 }
 
 fn request(kind: u8, id: u16, seq: u16, sum: bool) -> Vec<u8> {
-    let mut p = vec![kind, 0, 0, 0, (id >> 8) as u8, id as u8, (seq >> 8) as u8, seq as u8];
+    let mut p = vec![
+        kind,
+        0,
+        0,
+        0,
+        (id >> 8) as u8,
+        id as u8,
+        (seq >> 8) as u8,
+        seq as u8,
+    ];
     p.extend_from_slice(b"cygg");
     if sum {
         let c = checksum(&p);
@@ -28,7 +37,11 @@ fn request(kind: u8, id: u16, seq: u16, sum: bool) -> Vec<u8> {
     p
 }
 
-fn wait(sock: &Socket, deadline: Instant, mut matches: impl FnMut(&[u8], &SockAddr) -> bool) -> bool {
+fn wait(
+    sock: &Socket,
+    deadline: Instant,
+    mut matches: impl FnMut(&[u8], &SockAddr) -> bool,
+) -> bool {
     let mut buf = [MaybeUninit::<u8>::uninit(); 1500];
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
@@ -38,12 +51,22 @@ fn wait(sock: &Socket, deadline: Instant, mut matches: impl FnMut(&[u8], &SockAd
         match sock.recv_from(&mut buf) {
             Ok((n, from)) => {
                 // SAFETY: recv_from initialised the first n bytes
-                let data: Vec<u8> = buf[..n].iter().map(|b| unsafe { b.assume_init() }).collect();
+                let data: Vec<u8> = buf[..n]
+                    .iter()
+                    .map(|b| unsafe { b.assume_init() })
+                    .collect();
                 if matches(&data, &from) {
                     return true;
                 }
             }
-            Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => return false,
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                ) =>
+            {
+                return false
+            }
             Err(_) => return false,
         }
     }
@@ -54,10 +77,17 @@ pub fn echo_v6(target: Ipv6Addr, id: u16, timeout: Duration) -> io::Result<bool>
     let sock = Socket::new(Domain::IPV6, Type::RAW, Some(Protocol::ICMPV6))?;
     // the kernel fills in the ICMPv6 checksum on a raw ICMPv6 socket
     let seq = 1;
-    sock.send_to(&request(128, id, seq, false), &SockAddr::from(SocketAddr::new(target.into(), 0)))?;
+    sock.send_to(
+        &request(128, id, seq, false),
+        &SockAddr::from(SocketAddr::new(target.into(), 0)),
+    )?;
     let deadline = Instant::now() + timeout;
     Ok(wait(&sock, deadline, |d, from| {
-        from.as_socket_ipv6().is_some_and(|a| *a.ip() == target) && d.len() >= 8 && d[0] == 129 && d[4..6] == id.to_be_bytes() && d[6..8] == seq.to_be_bytes()
+        from.as_socket_ipv6().is_some_and(|a| *a.ip() == target)
+            && d.len() >= 8
+            && d[0] == 129
+            && d[4..6] == id.to_be_bytes()
+            && d[6..8] == seq.to_be_bytes()
     }))
 }
 
@@ -65,7 +95,10 @@ pub fn echo_v6(target: Ipv6Addr, id: u16, timeout: Duration) -> io::Result<bool>
 pub fn echo_v4(target: Ipv4Addr, id: u16, timeout: Duration) -> io::Result<bool> {
     let sock = Socket::new(Domain::IPV4, Type::RAW, Some(Protocol::ICMPV4))?;
     let seq = 1;
-    sock.send_to(&request(8, id, seq, true), &SockAddr::from(SocketAddr::new(target.into(), 0)))?;
+    sock.send_to(
+        &request(8, id, seq, true),
+        &SockAddr::from(SocketAddr::new(target.into(), 0)),
+    )?;
     let deadline = Instant::now() + timeout;
     Ok(wait(&sock, deadline, |d, from| {
         // a raw IPv4 socket delivers the IP header too

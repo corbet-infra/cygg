@@ -18,7 +18,8 @@ pub struct Gateway {
 
 impl Gateway {
     pub fn probe_addr(&self) -> Ipv6Addr {
-        self.probe.unwrap_or_else(|| addr_for_key(&parse_key(&self.key).expect("validated")))
+        self.probe
+            .unwrap_or_else(|| addr_for_key(&parse_key(&self.key).expect("validated")))
     }
 }
 
@@ -33,12 +34,24 @@ pub struct Site {
     pub gateway: Vec<Gateway>,
 }
 
-fn d_interval() -> u64 { 2 }
-fn d_failures() -> u32 { 3 }
-fn d_hold() -> u64 { 30 }
-fn d_timeout() -> u64 { 1000 }
-fn d_grace() -> u64 { 10 }
-fn d_state() -> String { "/var/lib/cygg/state.json".into() }
+fn d_interval() -> u64 {
+    2
+}
+fn d_failures() -> u32 {
+    3
+}
+fn d_hold() -> u64 {
+    30
+}
+fn d_timeout() -> u64 {
+    1000
+}
+fn d_grace() -> u64 {
+    10
+}
+fn d_state() -> String {
+    "/var/lib/cygg/state.json".into()
+}
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -83,18 +96,26 @@ impl Config {
                 return Err(format!("duplicate site name {}", s.name));
             }
             if s.subnets.is_empty() || s.gateway.is_empty() {
-                return Err(format!("site {} needs subnets and at least one gateway", s.name));
+                return Err(format!(
+                    "site {} needs subnets and at least one gateway",
+                    s.name
+                ));
             }
             let mut gws = BTreeSet::new();
             for g in &s.gateway {
                 parse_key(&g.key)?;
                 if !gws.insert(&g.name) {
-                    return Err(format!("site {}: duplicate gateway name {}", s.name, g.name));
+                    return Err(format!(
+                        "site {}: duplicate gateway name {}",
+                        s.name, g.name
+                    ));
                 }
             }
             for n in &s.subnets {
                 if !subnets.insert(n.trim().to_ascii_lowercase()) {
-                    return Err(format!("subnet {n} is listed twice (it would end up under two keys)"));
+                    return Err(format!(
+                        "subnet {n} is listed twice (it would end up under two keys)"
+                    ));
                 }
             }
         }

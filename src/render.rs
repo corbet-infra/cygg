@@ -5,11 +5,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::config::Config;
 
 /// key (hex) -> subnets, for the assignment `site -> gateway key`. Refuses any prefix that would be listed twice.
-pub fn remote_subnets(cfg: &Config, assignment: &BTreeMap<String, String>) -> Result<BTreeMap<String, Vec<String>>, String> {
+pub fn remote_subnets(
+    cfg: &Config,
+    assignment: &BTreeMap<String, String>,
+) -> Result<BTreeMap<String, Vec<String>>, String> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut seen = BTreeSet::new();
     for s in &cfg.sites {
-        let key = assignment.get(&s.name).ok_or_else(|| format!("no gateway for site {}", s.name))?;
+        let key = assignment
+            .get(&s.name)
+            .ok_or_else(|| format!("no gateway for site {}", s.name))?;
         if !s.gateway.iter().any(|g| &g.key == key) {
             return Err(format!("site {}: {key} is not one of its gateways", s.name));
         }
@@ -25,7 +30,10 @@ pub fn remote_subnets(cfg: &Config, assignment: &BTreeMap<String, String>) -> Re
 
 /// Merge the agent's subnets into the text of the daemon's `node.toml`. Static entries of the module stay; a prefix present in
 /// both is an error (the daemon would refuse it at start).
-pub fn merge_node_toml(node: &str, subnets: &BTreeMap<String, Vec<String>>) -> Result<String, String> {
+pub fn merge_node_toml(
+    node: &str,
+    subnets: &BTreeMap<String, Vec<String>>,
+) -> Result<String, String> {
     let mut doc: toml::Table = node.parse().map_err(|e| format!("node.toml: {e}"))?;
     let tr = doc
         .entry("tunnel_routing")
@@ -45,11 +53,17 @@ pub fn merge_node_toml(node: &str, subnets: &BTreeMap<String, Vec<String>>) -> R
         .map(|s| s.trim().to_ascii_lowercase())
         .collect();
     for (key, list) in subnets {
-        let arr = rs.entry(key.clone()).or_insert_with(|| toml::Value::Array(Vec::new()));
-        let arr = arr.as_array_mut().ok_or("remote_subnets entry is not a list")?;
+        let arr = rs
+            .entry(key.clone())
+            .or_insert_with(|| toml::Value::Array(Vec::new()));
+        let arr = arr
+            .as_array_mut()
+            .ok_or("remote_subnets entry is not a list")?;
         for n in list {
             if !seen.insert(n.trim().to_ascii_lowercase()) {
-                return Err(format!("subnet {n} is already in the daemon's configuration"));
+                return Err(format!(
+                    "subnet {n} is already in the daemon's configuration"
+                ));
             }
             arr.push(toml::Value::String(n.clone()));
         }
@@ -75,11 +89,19 @@ mod tests {
     fn merges_into_an_empty_table_and_keeps_static_entries() {
         let a = BTreeMap::from([("lan".to_string(), K2.to_string())]);
         let subnets = remote_subnets(&cfg(), &a).unwrap();
-        let out = merge_node_toml("private_key = \"x\"\n[tunnel_routing]\nenable = true\nremote_subnets = {}\n", &subnets).unwrap();
+        let out = merge_node_toml(
+            "private_key = \"x\"\n[tunnel_routing]\nenable = true\nremote_subnets = {}\n",
+            &subnets,
+        )
+        .unwrap();
         let v: toml::Table = out.parse().unwrap();
-        assert_eq!(v["tunnel_routing"]["remote_subnets"][K2][0].as_str(), Some("10.20.0.0/24"));
+        assert_eq!(
+            v["tunnel_routing"]["remote_subnets"][K2][0].as_str(),
+            Some("10.20.0.0/24")
+        );
         assert_eq!(v["tunnel_routing"]["enable"].as_bool(), Some(true));
-        let with_static = format!("[tunnel_routing.remote_subnets]\n\"{K1}\" = [\"192.168.0.0/16\"]\n");
+        let with_static =
+            format!("[tunnel_routing.remote_subnets]\n\"{K1}\" = [\"192.168.0.0/16\"]\n");
         let out = merge_node_toml(&with_static, &subnets).unwrap();
         assert!(out.contains("192.168.0.0/16") && out.contains("10.20.0.0/24"));
     }
